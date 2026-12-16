@@ -1,0 +1,123 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudops-dashboard
+  labels: { grafana_dashboard: "1" }
+data:
+  cloudops.json: |-
+    {
+      "title": "CloudOps | Services",
+      "uid": "cloudops",
+      "schemaVersion": 39,
+      "refresh": "15s",
+      "time": {
+        "from": "now-30m",
+        "to": "now"
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "timeseries",
+          "title": "Requests per second",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by(service) (rate(http_requests_total{namespace=\"cloudops\"}[2m]))"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "Server errors (%)",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "100 * sum by(service) (rate(http_requests_total{namespace=\"cloudops\",status=~\"5..\"}[2m])) / sum by(service) (rate(http_requests_total{namespace=\"cloudops\"}[2m]))"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "P95 latency (seconds)",
+          "gridPos": {
+            "x": 0,
+            "y": 8,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "histogram_quantile(0.95, sum by(le, service) (rate(http_request_seconds_bucket{namespace=\"cloudops\"}[5m])))"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "timeseries",
+          "title": "CPU cores",
+          "gridPos": {
+            "x": 12,
+            "y": 8,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by(pod) (rate(container_cpu_usage_seconds_total{namespace=\"cloudops\",container!=\"\",container!=\"POD\"}[2m]))"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Working memory (bytes)",
+          "gridPos": {
+            "x": 0,
+            "y": 16,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "sum by(pod) (container_memory_working_set_bytes{namespace=\"cloudops\",container!=\"\",container!=\"POD\"})"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Available replicas",
+          "gridPos": {
+            "x": 12,
+            "y": 16,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "expr": "kube_deployment_status_replicas_available{namespace=\"cloudops\"}"
+            }
+          ]
+        }
+      ]
+    }
+{{- end }}

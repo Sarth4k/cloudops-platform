@@ -1,3 +1,11 @@
 .env
 __pycache__/
 *.db
+
+.local/
+.vscode/
+.env.*
+!.env.example
+.pytest_cache/
+*.pem
+*.key

@@ -1,4 +1,4 @@
 registry: ghcr.io/sarth4k
 tag: latest
 monitoring:
-  enabled: false
+  enabled: true

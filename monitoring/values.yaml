@@ -1,0 +1,23 @@
+grafana:
+  sidecar:
+    dashboards:
+      searchNamespace: ALL
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    serviceMonitorSelector:
+      matchLabels: { release: monitoring }
+    ruleSelector:
+      matchLabels: { release: monitoring }
+alertmanager:
+  config:
+    route:
+      receiver: local
+      group_by: [namespace, alertname]
+      group_wait: 10s
+      routes: []
+    receivers:
+      - name: local
+      - name: "null"

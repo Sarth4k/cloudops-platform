@@ -19,11 +19,11 @@ spec:
     - name: cloudops
       rules:
         - alert: HighErrorRate
-          expr: sum by (service) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total[5m])) > 0.05
+          expr: sum by (service) (rate(http_requests_total{namespace="cloudops",status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total{namespace="cloudops"}[5m])) > 0.05
           for: 2m
           labels: { severity: critical }
         - alert: ServiceDown
-          expr: up{job=~"gateway|users|orders"} == 0
+          expr: kube_deployment_status_replicas_available{namespace="cloudops",deployment=~"gateway|users|orders|db"} == 0
           for: 1m
           labels: { severity: critical }
 {{- end }}

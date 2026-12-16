@@ -14,11 +14,23 @@ spec:
       labels: { app: {{ $name }} }
     spec:
       securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      {{- if ne $name "gateway" }}
+      initContainers:
+        - name: wait-for-db
+          image: postgres:16-alpine
+          command: ["sh", "-c", "until pg_isready -h db -U app -d app; do sleep 2; done"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }
+      {{- end }}
       containers:
         - name: {{ $name }}
+          imagePullPolicy: IfNotPresent
           image: "{{ $.Values.registry }}/cloudops-{{ $name }}:{{ $.Values.tag }}"
           ports: [{ containerPort: 8000 }]
-          {{- if ne $name "gateway" }}
+          {{- if eq $name "gateway" }}
+          envFrom: [{ configMapRef: { name: gateway-routes } }]
+          {{- else }}
           env:
             - name: DATABASE_URL
               valueFrom: { secretKeyRef: { name: db-secret, key: url } }
