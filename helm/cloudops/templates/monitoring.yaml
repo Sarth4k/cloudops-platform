@@ -1,0 +1,29 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cloudops
+  labels: { release: monitoring }
+spec:
+  selector:
+    matchLabels: { part-of: cloudops }
+  endpoints: [{ port: http, path: /metrics }]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cloudops
+  labels: { release: monitoring }
+spec:
+  groups:
+    - name: cloudops
+      rules:
+        - alert: HighErrorRate
+          expr: sum by (service) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total[5m])) > 0.05
+          for: 2m
+          labels: { severity: critical }
+        - alert: ServiceDown
+          expr: up{job=~"gateway|users|orders"} == 0
+          for: 1m
+          labels: { severity: critical }
+{{- end }}
