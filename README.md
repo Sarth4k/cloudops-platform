@@ -1,6 +1,26 @@
 # CloudOps Platform
 
-A Windows Docker Desktop lab for operating three FastAPI services. See [verification log](PROJECT_PROGRESS.md) for actual results. The Kubernetes and delivery sections describe the intended demo. They still need end-to-end validation.
+A Windows Docker Desktop lab for operating three FastAPI services. See [verification log](PROJECT_PROGRESS.md) for actual results. [Passing GitHub Actions run](https://github.com/Sarth4k/cloudops-platform/actions/runs/49846667142) covers tests, three image builds, Trivy scans, GHCR publication and a release commit. Argo CD deployed those images to kind.
+
+## Start the interview demo
+
+With Docker Desktop running and the provisioned cluster available, run these commands from the active project root. The first checks the Argo CD application, GHCR tag, replicas, metrics, storage and API response types. The second opens a local tunnel until Ctrl+C.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1
+kubectl --kubeconfig .local/config -n cloudops port-forward svc/gateway 18082:8000
+```
+
+Open http://127.0.0.1:18082/api/users and /api/orders. Port 8000 on Windows belongs to the separate Compose stack. To see the dashboards, open another project terminal and run these commands one per terminal.
+
+```powershell
+kubectl --kubeconfig .local/config -n monitoring port-forward svc/monitoring-grafana 3000:80
+kubectl --kubeconfig .local/config -n monitoring port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090
+kubectl --kubeconfig .local/config -n monitoring port-forward svc/monitoring-kube-prometheus-alertmanager 9093:9093
+kubectl --kubeconfig .local/config -n argocd port-forward svc/argocd-server 8443:443
+```
+
+Open Grafana at http://localhost:3000/d/cloudops and check the CloudOps dashboard. Keep credentials off screen during demos. Use Prometheus Targets at http://localhost:9090/targets and Alertmanager at http://localhost:9093. Argo CD uses HTTPS on port 8443. The CLI verification works without a browser login.
 
 ## Request path
 
@@ -51,7 +71,7 @@ Run from this directory in PowerShell. Use Docker Desktop Linux containers. Chec
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --build --wait
+docker compose up -d --build --wait --no-recreate
 docker compose ps
 Invoke-RestMethod http://127.0.0.1:8000/healthz
 Invoke-RestMethod http://127.0.0.1:8000/api/users
@@ -59,7 +79,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/orders
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/compose-test.ps1
 ```
 
-The last command builds cloudops-verify on port 18083. It submits valid and invalid requests through the gateway, restarts only the test database container, then looks for saved records. It preserves the test volume. The main stack stays separate.
+The last command starts cloudops-verify on port 18083. It submits valid and invalid requests through the gateway, restarts only the test database container, then looks for saved records. It preserves the test volume. The main stack stays separate.
 
 Run unit tests in a disposable runner using the built backend image. The tests use temporary SQLite databases. The integration script separately checks PostgreSQL.
 
@@ -138,6 +158,6 @@ Wait for Synced and Healthy. In separate terminals forward monitoring-grafana 30
 
 ## Cleanup
 
-Stop port forwards with Ctrl+C. Use docker compose down and docker compose -p cloudops-verify stop to retain volumes. Never use -v unless intentionally deleting database data. Delete the Argo Application before removing the controller to stop reconciliation. Check remaining workloads separately. Helm uninstall can delete the chart PVC. Back up data and get explicit approval before uninstalling lab or deleting namespaces. For full disposal of an approved disposable cluster use .local/kind.exe delete cluster --name cloudops with the project kubeconfig selected. This removes all cluster data including monitoring, metrics-server and Argo CD. It does not remove published GHCR images. Avoid system-wide Docker prune.
+Stop port forwards with Ctrl+C. Use docker compose stop and docker compose -p cloudops-verify stop to retain volumes. Never use -v unless intentionally deleting database data. Delete the Argo Application before removing the controller to stop reconciliation. Check remaining workloads separately. Helm uninstall can delete the chart PVC. Back up data and get explicit approval before uninstalling lab or deleting namespaces. For full disposal of an approved disposable cluster use .local/kind.exe delete cluster --name cloudops with the project kubeconfig selected. This removes all cluster data including monitoring, metrics-server and Argo CD. It does not remove published GHCR images. Avoid system-wide Docker prune.
 
 See [practice and incident notes](PRACTICE.md).

@@ -89,3 +89,6 @@ These are rehearsal scenarios. Run them only after storage recovery, using a dis
 - Verified a four-container FastAPI and PostgreSQL Compose stack through gateway GET requests, backend readiness checks and a direct SQL query.
 - Ran three passing automated API tests in a disposable Python container and isolated a GitHub Actions failure to the orders image publication step.
 - Validated a Helm chart with monitoring enabled and disabled and rendered 16 Kubernetes resources including autoscalers and monitoring definitions.
+- Deployed three FastAPI services to a local Kubernetes cluster using Helm and Argo CD, verified automatic drift correction and demonstrated a Git-based configuration rollback.
+- Verified a GitHub Actions delivery pipeline with matrix builds, Trivy critical vulnerability checks and GHCR publication for three SHA-tagged images.
+- Observed gateway replicas increase from two to five under synthetic traffic and verified a six-panel Grafana dashboard and a local Prometheus-to-Alertmanager test alert.

@@ -1,6 +1,7 @@
 """Exercise a disposable stack. Run again with --verify after DB recreation."""
 import json, sys, urllib.request, urllib.error, time
 
+marker = sys.argv[sys.argv.index("--marker") + 1] if "--marker" in sys.argv else "demo-check"
 base = sys.argv[1].rstrip("/")
 def request(path, data=None, expected=200):
     req = urllib.request.Request(base + path, json.dumps(data).encode() if data else None,
@@ -25,8 +26,8 @@ for service, field in [("users", "name"), ("orders", "item")]:
             time.sleep(2)
     if "--verify" not in sys.argv:
         request(path, {field: ""}, 422)
-        created = request(path, {field: "demo-check"}, 201)
+        created = request(path, {field: marker}, 201)
         assert created in request(path)
     else:
-        assert any(r[field] == "demo-check" for r in rows)
+        assert any(r[field] == marker for r in rows)
     print(service, "passed")
